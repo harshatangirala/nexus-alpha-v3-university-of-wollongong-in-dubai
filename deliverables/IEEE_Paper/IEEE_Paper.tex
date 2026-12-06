@@ -35,7 +35,7 @@ candlestick charts, vision transformers, financial NLP, SEC filings, large langu
 
 Retail investors look at candlestick charts every day, and the tools they use now advertise artificial intelligence that spots patterns in those charts. A second wave of products reads company filings with large language models and turns the words into trading signals. Both claims are easy to make and hard to check. A model can look accurate for many reasons that have nothing to do with the chart or the text: the test period may overlap with training, a language model may have read the future during pre-training, or the model may simply learn that some companies are more volatile than others.
 
-The research record has the same weak spots. Jiang, Kelly and Xiu showed that a convolutional network trained on price images predicts US returns \cite{jkx2023}, and Murray, Xia and Xiao found similar structure in past price paths even among the largest stocks \cite{murray2024}, but most of this literature uses one architecture and one target. Text studies have moved from word lists \cite{tetlock2007,loughran2011} to transformers \cite{araci2019,huang2023finbert} and large language models \cite{lopezlira2023}, yet several of them test on periods the language model may already have seen \cite{glasserman2023,sarkar2024}, and few separate what a filing says from who filed it and when.
+The research record has the same weak spots. Jiang, Kelly and Xiu showed that a convolutional network trained on price images predicts US returns \cite{jkx2023}, and Murray, Xia and Xiao found similar structure in past price paths even among the largest stocks \cite{murray2024}, but most of this literature uses one architecture and one target. Text studies have moved from word lists \cite{tetlock2007,loughran2011} to transformers \cite{araci2019,huang2023finbert} and large language models \cite{kirtac2024}, yet several of them test on periods the language model may already have seen \cite{glasserman2023,sarkar2024}, and few separate what a filing says from who filed it and when.
 
 This paper puts charts and filings through the same test. We fixed one universe of 50 stocks, one set of twelve targets (direction, volatility and drawdown risk, each at four horizons), one time split and one locked test period, and we compared seven vision networks, seven text models and their fusion on exactly the same rows. We asked four questions:
 
@@ -56,13 +56,13 @@ Gu, Kelly and Xiu compared a wide range of machine-learning methods on US stocks
 
 \subsection{Price charts as images}
 
-Jiang, Kelly and Xiu trained CNNs on images of past daily prices for US stocks and found a return signal that was strongest for small firms and short horizons \cite{jkx2023}. Murray, Xia and Xiao learned charting rules directly from historical price paths; their signal held in most subperiods, was strong even among the 500 largest stocks and was distinct from momentum, reversal and standard technical rules \cite{murray2024}. Chen and Tsai encoded candlestick series as Gramian angular field images and trained a CNN to recognise eight classical candlestick patterns \cite{chen2020}. More recently, Byun, Na and Song built factors from CNN and vision-transformer forecasts on chart images and asked whether they carry pricing information beyond a large set of established factors \cite{byun2026}, and Ho and Huang combined candlestick images with social-media sentiment in a single network \cite{ho2021}. Two gaps remain. Most studies fix one architecture, so they cannot say whether newer families read charts better, and almost all of them forecast returns alone, leaving volatility and drawdown risk untested. Charts are also an odd domain for ImageNet-pretrained models: they are synthetic, nearly texture-free and carry their information in geometry and scale.
+Jiang, Kelly and Xiu trained CNNs on images of past daily prices for US stocks and found a return signal that was strongest for small firms and short horizons \cite{jkx2023}. Murray, Xia and Xiao learned charting rules directly from historical price paths; their signal held in most subperiods, was strong even among the 500 largest stocks and was distinct from momentum, reversal and standard technical rules \cite{murray2024}. Chen and Tsai encoded candlestick series as Gramian angular field images and trained a CNN to recognise eight classical candlestick patterns \cite{chen2020}. Ho and Huang combined candlestick images with social-media sentiment in a single network \cite{ho2021}. Two gaps remain. Most studies fix one architecture, so they cannot say whether newer families read charts better, and almost all of them forecast returns alone, leaving volatility and drawdown risk untested. Charts are also an odd domain for ImageNet-pretrained models: they are synthetic, nearly texture-free and carry their information in geometry and scale.
 
 \subsection{Filings, text and returns}
 
 Tetlock showed that the tone of a newspaper column predicts market moves \cite{tetlock2007}. Loughran and McDonald built a finance-specific word list after finding that general dictionaries misread 10-K language \cite{loughran2011}, and later surveyed the field \cite{loughran2016}. Lerman and Livnat documented price reactions to the expanded 8-K items introduced in 2004 \cite{lerman2010}, Cohen, Malloy and Nguyen found that firms that change the wording of their annual reports later underperform \cite{cohen2020}, and Ke, Kelly and Xiu learned sentiment directly from returns \cite{kkx2019}. Bybee, Kelly, Manela and Xiu showed that the topics covered in business news track economic activity and explain a large share of aggregate market returns \cite{bybee2024}.
 
-Pre-trained transformers changed the toolkit. FinBERT adapts BERT to financial language and, in Huang, Wang and Yang's tests, beats dictionaries and earlier machine-learning methods at classifying financial sentences \cite{araci2019,huang2023finbert}. Large language models followed. Lopez-Lira and Tang reported that ChatGPT's reading of news headlines predicts next-day returns \cite{lopezlira2023}, and Kirtac and Germano found that sentiment from larger language models predicted returns better than FinBERT or the Loughran--McDonald dictionary \cite{kirtac2024}. Glasserman and Lin \cite{glasserman2023} and Sarkar and Vafa \cite{sarkar2024} warned that such results can come from a model having seen the outcome during pre-training, and He, Lv, Manela and Wu, who trained models only on text available at each date, found the resulting bias modest in return prediction but dependent on the model and the task \cite{he2025chrono}. Few of these studies separate what a filing says from who filed it and when.
+Pre-trained transformers changed the toolkit. FinBERT adapts BERT to financial language and, in Huang, Wang and Yang's tests, beats dictionaries and earlier machine-learning methods at classifying financial sentences \cite{araci2019,huang2023finbert}. Large language models followed, and Kirtac and Germano found that sentiment from larger language models predicted returns better than FinBERT or the Loughran--McDonald dictionary \cite{kirtac2024}. Glasserman and Lin \cite{glasserman2023} and Sarkar and Vafa \cite{sarkar2024} warned that such results can come from a model having seen the outcome during pre-training, and He, Lv, Manela and Wu, who trained models only on text available at each date, found the resulting bias modest in return prediction but dependent on the model and the task \cite{he2025chrono}. Few of these studies separate what a filing says from who filed it and when.
 
 \subsection{Fusion and evaluation}
 
@@ -342,7 +342,7 @@ A filing reveals the company, and the calendar reveals when earnings are due. Bo
 
 \subsection{Relation to prior work}
 
-Jiang et al. found most of their image signal in small stocks \cite{jkx2023}; our universe is 50 large, liquid companies, so a modest signal is consistent with their results. Murray et al. report a strong signal among the 500 largest stocks \cite{murray2024}, but they rank returns across many stocks, whereas we forecast each stock's own direction band, volatility and drawdown on a later test period; the two results are not directly comparable, and the difference is worth testing. Headline-based LLM studies report stronger effects \cite{lopezlira2023}, but they work at a daily horizon on news, and our test starts after every model's pre-training cut-off, which removes the look-ahead channel that Glasserman and Lin describe \cite{glasserman2023}.
+Jiang et al. found most of their image signal in small stocks \cite{jkx2023}; our universe is 50 large, liquid companies, so a modest signal is consistent with their results. Murray et al. report a strong signal among the 500 largest stocks \cite{murray2024}, but they rank returns across many stocks, whereas we forecast each stock's own direction band, volatility and drawdown on a later test period; the two results are not directly comparable, and the difference is worth testing. News-based LLM studies report stronger effects \cite{kirtac2024}, but they work at a daily horizon on news articles, and our test starts after every model's pre-training cut-off, which removes the look-ahead channel that Glasserman and Lin describe \cite{glasserman2023}.
 
 \subsection{Limitations}
 
@@ -368,7 +368,7 @@ Krishna Harsha Tangirala defined the research questions and the two-branch desig
 
 \section*{Use of Generative AI}
 
-In line with the UOW guidance on acknowledging generative AI, we record that Anthropic's Claude Code wrote most of the code and the Colab notebook and drafted parts of this paper under the first author's direction, and that Google Gemini powers the dashboard assistant. Every number in the paper comes from the executed notebook's output files and was checked against them; no data were generated by an AI tool.
+The authors designed the study, chose the data, models and tests, ran every experiment and interpreted the results. In line with the UOW guidance on acknowledging generative AI, we used Anthropic's Claude Code as a programming and writing assistant: it produced much of the code and the Colab notebook to our specifications and helped with drafting and editing, and the authors take responsibility for the final text. Google Gemini powers the dashboard assistant. Every number in the paper comes from the executed notebook's output files and was checked against them; no data were generated by an AI tool.
 
 \section*{Data and Code Availability}
 
@@ -388,7 +388,7 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{huang2023finbert} A. H. Huang, H. Wang, and Y. Yang, ``FinBERT: A large language model for extracting information from financial text,'' \emph{Contemporary Accounting Research}, vol. 40, no. 2, pp. 806--841, 2023.
 
-\bibitem{lopezlira2023} A. Lopez-Lira and Y. Tang, ``Can ChatGPT forecast stock price movements? Return predictability and large language models,'' arXiv:2304.07619, 2023.
+\bibitem{kirtac2024} K. Kirtac and G. Germano, ``Sentiment trading with large language models,'' \emph{Finance Research Letters}, vol. 62, Art. no. 105227, 2024.
 
 \bibitem{glasserman2023} P. Glasserman and C. Lin, ``Assessing look-ahead bias in stock return predictions generated by GPT sentiment analysis,'' arXiv:2309.17322, 2023.
 
@@ -402,8 +402,6 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{chen2020} J.-H. Chen and Y.-C. Tsai, ``Encoding candlesticks as images for pattern classification using convolutional neural networks,'' \emph{Financial Innovation}, vol. 6, Art. no. 26, 2020.
 
-\bibitem{byun2026} J.-H. Byun, Y. Na, and J. W. Song, ``From vision to value: Stock chart image-driven factors and their pricing power,'' \emph{Finance Research Letters}, Art. no. 109585, 2026, doi: 10.1016/j.frl.2026.109585.
-
 \bibitem{ho2021} T.-T. Ho and Y. Huang, ``Stock price movement prediction using sentiment analysis and candlestick chart representation,'' \emph{Sensors}, vol. 21, no. 23, p. 7957, 2021.
 
 \bibitem{loughran2016} T. Loughran and B. McDonald, ``Textual analysis in accounting and finance: A survey,'' \emph{Journal of Accounting Research}, vol. 54, no. 4, pp. 1187--1230, 2016.
@@ -415,8 +413,6 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 \bibitem{kkx2019} Z. T. Ke, B. T. Kelly, and D. Xiu, ``Predicting returns with text data,'' NBER Working Paper 26186, 2019.
 
 \bibitem{bybee2024} L. Bybee, B. Kelly, A. Manela, and D. Xiu, ``Business news and business cycles,'' \emph{The Journal of Finance}, vol. 79, no. 5, pp. 3105--3147, 2024.
-
-\bibitem{kirtac2024} K. Kirtac and G. Germano, ``Sentiment trading with large language models,'' \emph{Finance Research Letters}, vol. 62, Art. no. 105227, 2024.
 
 \bibitem{he2025chrono} S. He, L. Lv, A. Manela, and J. Wu, ``Chronologically consistent large language models,'' arXiv:2502.21206, 2025.
 
