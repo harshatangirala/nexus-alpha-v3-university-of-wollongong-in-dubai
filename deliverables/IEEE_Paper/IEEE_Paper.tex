@@ -35,7 +35,7 @@ candlestick charts, vision transformers, financial NLP, SEC filings, large langu
 
 Retail investors look at candlestick charts every day, and the tools they use now advertise artificial intelligence that spots patterns in those charts. A second wave of products reads company filings with large language models and turns the words into trading signals. Both claims are easy to make and hard to check. A model can look accurate for many reasons that have nothing to do with the chart or the text: the test period may overlap with training, a language model may have read the future during pre-training, or the model may simply learn that some companies are more volatile than others.
 
-The research record has the same weak spots. Jiang, Kelly and Xiu showed that a convolutional network trained on price images predicts US returns \cite{jkx2023}, and earlier work applied CNNs to bar charts \cite{sezer2019}, but most of this literature uses one architecture and one target. Text studies have moved from word lists \cite{tetlock2007,loughran2011} to transformers \cite{araci2019,huang2023finbert} and large language models \cite{lopezlira2023}, yet several of them test on periods the language model may already have seen \cite{glasserman2023,sarkar2024}, and few separate what a filing says from who filed it and when.
+The research record has the same weak spots. Jiang, Kelly and Xiu showed that a convolutional network trained on price images predicts US returns \cite{jkx2023}, and Murray, Xia and Xiao found similar structure in past price paths even among the largest stocks \cite{murray2024}, but most of this literature uses one architecture and one target. Text studies have moved from word lists \cite{tetlock2007,loughran2011} to transformers \cite{araci2019,huang2023finbert} and large language models \cite{lopezlira2023}, yet several of them test on periods the language model may already have seen \cite{glasserman2023,sarkar2024}, and few separate what a filing says from who filed it and when.
 
 This paper puts charts and filings through the same test. We fixed one universe of 50 stocks, one set of twelve targets (direction, volatility and drawdown risk, each at four horizons), one time split and one locked test period, and we compared seven vision networks, seven text models and their fusion on exactly the same rows. We asked four questions:
 
@@ -50,21 +50,23 @@ The short answers are yes but modestly for charts, a clear yes for the market ef
 
 \section{Literature Review}
 
-\subsection{Price images and vision models}
+\subsection{Machine learning and return prediction}
 
-Image-based forecasting began with CNNs trained on stock bar charts \cite{sezer2019}. The large study by Jiang et al. \cite{jkx2023} trained CNNs on millions of simple price images and found a return signal that was strongest for small firms and short horizons. Ho and Huang paired candlestick images with sentiment features \cite{ho2021}. These studies use one network family, so they cannot tell whether a newer architecture reads charts better.
+Gu, Kelly and Xiu compared a wide range of machine-learning methods on US stocks and found that trees and neural networks clearly beat linear forecasts, mainly because they pick up nonlinear interactions between momentum, liquidity and volatility signals \cite{gu2020}. Kelly, Malamud and Zhou went further and showed that, out of sample, heavily parameterised models can predict returns better than small ones even when they have more parameters than observations \cite{kelly2024}. Hou, Xue and Zhang give the opposite warning: when they tried to replicate several hundred published anomalies, most disappeared once microcaps got their proper weight and the significance bar was raised for multiple testing \cite{hou2020}. Our design takes both points seriously, which is why the models are flexible and the test is strict and fixed in advance.
 
-The architectures we compare cover the main ideas of the last decade. ResNet added residual connections \cite{he2016}, EfficientNet scales depth, width and resolution together \cite{tan2019}, and ConvNeXt brings transformer-era design choices back into a convolutional network \cite{liu2022convnext}. The Vision Transformer splits an image into $16\times16$ patches and applies global attention \cite{dosovitskiy2021}, while Swin restricts attention to shifted local windows \cite{liu2021swin}. YOLO was designed for real-time object detection \cite{redmon2016}; its YOLOv8 classification backbone \cite{jocher2023} is a natural candidate because traders describe chart patterns as objects. Charts are an unusual domain for ImageNet-pretrained models: they are synthetic, nearly texture-free and carry their information in geometry and scale. Work on corruption robustness \cite{hendrycks2019} and on probability calibration \cite{guo2017} shaped how we tested and calibrated these models.
+\subsection{Price charts as images}
 
-\subsection{Text, filings and returns}
+Jiang, Kelly and Xiu trained CNNs on images of past daily prices for US stocks and found a return signal that was strongest for small firms and short horizons \cite{jkx2023}. Murray, Xia and Xiao learned charting rules directly from historical price paths; their signal held in most subperiods, was strong even among the 500 largest stocks and was distinct from momentum, reversal and standard technical rules \cite{murray2024}. Chen and Tsai encoded candlestick series as Gramian angular field images and trained a CNN to recognise eight classical candlestick patterns \cite{chen2020}. More recently, Byun, Na and Song built factors from CNN and vision-transformer forecasts on chart images and asked whether they carry pricing information beyond a large set of established factors \cite{byun2026}, and Ho and Huang combined candlestick images with social-media sentiment in a single network \cite{ho2021}. Two gaps remain. Most studies fix one architecture, so they cannot say whether newer families read charts better, and almost all of them forecast returns alone, leaving volatility and drawdown risk untested. Charts are also an odd domain for ImageNet-pretrained models: they are synthetic, nearly texture-free and carry their information in geometry and scale.
 
-Tetlock showed that the tone of a newspaper column predicts market moves \cite{tetlock2007}. Loughran and McDonald built a finance-specific word list after finding that general dictionaries misread 10-K language \cite{loughran2011}, and later surveyed the field \cite{loughran2016}. Lerman and Livnat documented price reactions to the expanded 8-K items introduced in 2004 \cite{lerman2010}, and Cohen, Malloy and Nguyen found that firms that change the wording of their annual reports later underperform \cite{cohen2020}. Ke, Kelly and Xiu learned sentiment directly from returns \cite{kkx2019}.
+\subsection{Filings, text and returns}
 
-Transformers \cite{vaswani2017} and BERT \cite{devlin2019} changed the toolkit. FinBERT adapts BERT to financial sentiment \cite{araci2019,huang2023finbert}, SEC-BERT is pre-trained on filings \cite{loukas2022}, RoBERTa and DeBERTa-v3 improve the pre-training recipe at larger sizes \cite{liu2019roberta,he2023deberta}, and Longformer uses sparse attention to read long documents \cite{beltagy2020}. Large generative models such as Llama 2 \cite{touvron2023} can be adapted cheaply with LoRA \cite{hu2022lora} and QLoRA \cite{dettmers2023}, which is how FinGPT is built \cite{yang2023fingpt}. Lopez-Lira and Tang reported that ChatGPT's reading of headlines predicts next-day returns \cite{lopezlira2023}, while Glasserman and Lin \cite{glasserman2023} and Sarkar and Vafa \cite{sarkar2024} warned that such results can come from the model having seen the outcome during pre-training. Grounding a generative model in supplied documents, known as retrieval-augmented generation \cite{lewis2020rag}, is the standard way to keep its answers tied to facts.
+Tetlock showed that the tone of a newspaper column predicts market moves \cite{tetlock2007}. Loughran and McDonald built a finance-specific word list after finding that general dictionaries misread 10-K language \cite{loughran2011}, and later surveyed the field \cite{loughran2016}. Lerman and Livnat documented price reactions to the expanded 8-K items introduced in 2004 \cite{lerman2010}, Cohen, Malloy and Nguyen found that firms that change the wording of their annual reports later underperform \cite{cohen2020}, and Ke, Kelly and Xiu learned sentiment directly from returns \cite{kkx2019}. Bybee, Kelly, Manela and Xiu showed that the topics covered in business news track economic activity and explain a large share of aggregate market returns \cite{bybee2024}.
+
+Pre-trained transformers changed the toolkit. FinBERT adapts BERT to financial language and, in Huang, Wang and Yang's tests, beats dictionaries and earlier machine-learning methods at classifying financial sentences \cite{araci2019,huang2023finbert}. Large language models followed. Lopez-Lira and Tang reported that ChatGPT's reading of news headlines predicts next-day returns \cite{lopezlira2023}, and Kirtac and Germano found that sentiment from larger language models predicted returns better than FinBERT or the Loughran--McDonald dictionary \cite{kirtac2024}. Glasserman and Lin \cite{glasserman2023} and Sarkar and Vafa \cite{sarkar2024} warned that such results can come from a model having seen the outcome during pre-training, and He, Lv, Manela and Wu, who trained models only on text available at each date, found the resulting bias modest in return prediction but dependent on the model and the task \cite{he2025chrono}. Few of these studies separate what a filing says from who filed it and when.
 
 \subsection{Fusion and evaluation}
 
-Multimodal learning combines inputs either early, by joining features, or late, by combining each model's outputs \cite{baltrusaitis2019}. Finance adds two evaluation problems. Models can take shortcuts \cite{geirhos2020}, for example learning a company's identity instead of the content of its filing. Fine-tuning large encoders on small, noisy datasets is unstable across seeds \cite{dodge2020,mosbach2021}. Daily returns are dependent, so confidence intervals need a block bootstrap \cite{kunsch1989}, and many simultaneous tests need a family-wise correction such as Holm's \cite{holm1979}. Volatility forecasts should be judged against a proxy and a strong benchmark, usually the HAR model \cite{patton2011,corsi2009}.
+Multimodal models combine inputs either early, by joining features, or late, by combining each model's outputs \cite{baltrusaitis2019}. In finance, Zhang et al. proposed a co-attention transformer that fuses price series and text to predict stock movements \cite{zhang2024}. Finance also makes evaluation harder. Networks can take shortcuts \cite{geirhos2020}, for example by learning a company's identity rather than the content of its filing, and fine-tuning large encoders on small, noisy datasets is unstable across seeds \cite{dodge2020,mosbach2021}. Daily returns are dependent, so confidence intervals need a block bootstrap \cite{kunsch1989}, and many simultaneous tests need a family-wise correction such as Holm's \cite{holm1979}. Volatility forecasts should be judged against a proxy and a strong benchmark, usually the HAR model \cite{patton2011,corsi2009}.
 
 We have not found a study that compares modern vision and language families on the same stocks, targets and locked test period while controlling for company identity and the filing calendar, and this paper sets out to do that.
 
@@ -129,7 +131,7 @@ For 10-K and 10-Q reports we extracted Management's Discussion and Analysis (MD\
 
 \subsection{Models}
 
-Table~\ref{tab:models} lists the fourteen models. All vision networks share one wrapper: a single backbone reads the three timeframes separately, the three feature vectors are concatenated, and a multi-task head (layer normalisation, dropout 0.2 and a 512-unit GELU layer) outputs, for each horizon, three direction logits, one volatility value and one drawdown logit. The custom CNN follows the Jiang et al. design \cite{jkx2023} and is trained from scratch as the academic baseline; the other backbones start from ImageNet weights. The encoders on the text side end in the same head. Each encoder is used in two ways: fine-tuned end to end on the first 512 tokens (4,096 for Longformer), and frozen, with the hidden states of four 512-token chunks mean-pooled, reduced to 32 principal components and fed to regularised linear heads. FinGPT, a LoRA adapter on Llama-2-7B, is loaded in 4-bit precision and used frozen.
+Table~\ref{tab:models} lists the fourteen models. The vision backbones are ResNet-50 \cite{he2016}, EfficientNet-B0 \cite{tan2019}, ConvNeXt-Tiny \cite{liu2022convnext}, ViT-B/16 \cite{dosovitskiy2021}, Swin-T \cite{liu2021swin} and the classification version of YOLOv8 \cite{redmon2016,jocher2023}. The text encoders are BERT-style models \cite{devlin2019}: FinBERT, SEC-BERT \cite{loukas2022}, RoBERTa-large \cite{liu2019roberta}, DeBERTa-v3-large \cite{he2023deberta} and Longformer \cite{beltagy2020}, alongside FinGPT \cite{yang2023fingpt}, a LoRA adapter \cite{hu2022lora} on Llama-2-7B \cite{touvron2023}. All vision networks share one wrapper: a single backbone reads the three timeframes separately, the three feature vectors are concatenated, and a multi-task head (layer normalisation, dropout 0.2 and a 512-unit GELU layer) outputs, for each horizon, three direction logits, one volatility value and one drawdown logit. The custom CNN follows the Jiang et al. design \cite{jkx2023} and is trained from scratch as the academic baseline; the other backbones start from ImageNet weights. The encoders on the text side end in the same head. Each encoder is used in two ways: fine-tuned end to end on the first 512 tokens (4,096 for Longformer), and frozen, with the hidden states of four 512-token chunks mean-pooled, reduced to 32 principal components and fed to regularised linear heads. FinGPT is loaded in 4-bit precision and used frozen.
 
 \begin{table}[t]
 \caption{Models compared and their size}
@@ -161,7 +163,7 @@ Text & FinGPT (Llama-2-7B, 4-bit) & 6,738 \\
 
 Fusion is late: each branch is calibrated on its own, the three best models per target on validation are averaged within each branch, and the two averages are blended with a weight chosen per target on validation. Text exists only near filings, so on the daily panel each day sees the most recent filing. Validation gave text no weight for direction and all of the weight for drawdown at 10, 20 and 40 sessions. The dashboard runs a lighter recipe: the top-3 chart ensemble, blended with the three best deployable text models (encoders up to 600 million parameters, or TF-IDF) when the stock filed in the last five sessions. Its 20-session forecasts drive a Monte Carlo cone of 4,000 paths with normal daily shocks, widened by a factor of 1.25; both the shock distribution (Student-$t$ shocks were tried) and the width were chosen on validation.
 
-Users paste TradingView screenshots. The app reads the price axis and candles from the pixels, redraws the three charts in the training format and runs the networks; on 66 real screenshots the median price error was 0.08\%. An assistant built on Google Gemini answers questions about each result. It is grounded: every request carries answering rules, a fact sheet of verified study results, the model routing for each target and the numbers of the current analysis. Fig.~\ref{fig:arch} summarises the pipeline.
+Users paste TradingView screenshots. The app reads the price axis and candles from the pixels, redraws the three charts in the training format and runs the networks; on 66 real screenshots the median price error was 0.08\%. An assistant built on Google Gemini answers questions about each result. It is grounded in the spirit of retrieval-augmented generation \cite{lewis2020rag}: every request carries answering rules, a fact sheet of verified study results, the model routing for each target and the numbers of the current analysis. Fig.~\ref{fig:arch} summarises the pipeline.
 
 \begin{figure*}[t]
 \centering
@@ -340,7 +342,7 @@ A filing reveals the company, and the calendar reveals when earnings are due. Bo
 
 \subsection{Relation to prior work}
 
-Jiang et al. found most of their image signal in small stocks \cite{jkx2023}; our universe is 50 large, liquid companies, so a modest signal is consistent with their results. Headline-based LLM studies report stronger effects \cite{lopezlira2023}, but they work at a daily horizon on news, and our test starts after every model's pre-training cut-off, which removes the look-ahead channel that Glasserman and Lin describe \cite{glasserman2023}.
+Jiang et al. found most of their image signal in small stocks \cite{jkx2023}; our universe is 50 large, liquid companies, so a modest signal is consistent with their results. Murray et al. report a strong signal among the 500 largest stocks \cite{murray2024}, but they rank returns across many stocks, whereas we forecast each stock's own direction band, volatility and drawdown on a later test period; the two results are not directly comparable, and the difference is worth testing. Headline-based LLM studies report stronger effects \cite{lopezlira2023}, but they work at a daily horizon on news, and our test starts after every model's pre-training cut-off, which removes the look-ahead channel that Glasserman and Lin describe \cite{glasserman2023}.
 
 \subsection{Limitations}
 
@@ -348,7 +350,7 @@ The universe is small and made of survivors. Each model was trained with one see
 
 \subsection{Ethical considerations}
 
-Look-ahead bias is an integrity issue as much as a technical one. The test labels sat in a hashed vault whose openings were logged, every timestamp is point-in-time, and the test period begins after every language model's pre-training cut-off. The text models learned company identity, a form of bias that makes forecasts partly a replay of a company's past; Financials, with almost twice as many 8-Ks as any other sector, also weighed more in training. We report results by sector and the dashboard warns users when a stock lies outside the 50 training companies.
+We guarded against look-ahead bias at each stage of the study. The test labels sat in a hashed vault whose openings were logged, every timestamp is point-in-time, and the test period begins after every language model's pre-training cut-off. The text models learned company identity, a form of bias that makes forecasts partly a replay of a company's past; Financials, with almost twice as many 8-Ks as any other sector, also weighed more in training. We report results by sector and the dashboard warns users when a stock lies outside the 50 training companies.
 
 Filings are public records and contain no personal data beyond executive names that companies publish themselves. EDGAR's fair-access rules were respected. The price bars come from a public dataset without a declared licence, which we state openly; we share them for non-commercial academic reproduction only. Pre-trained models are used under their own licences, including the Llama 2 Community License, and no weights are redistributed.
 
@@ -358,7 +360,7 @@ The main risk of harm is misuse by retail investors. The dashboard shows a direc
 
 We compared seven vision networks, seven text models and their fusion on 50 US stocks under a pre-registered, leakage-controlled protocol. Candlestick charts carry a small direction signal at 5 and 10 sessions and rank drawdown risk above chance. Filings roughly double the size of price reactions and their text explains how large a reaction will be, but text alone does not forecast the next move once the company and the calendar are known. Fusion helps on volatility and drawdown, the deployed recipe beats its uninformed benchmark in 9 of 12 tasks, and simple numerical baselines still win on risk because per-chart scaling hides the volatility level.
 
-A pre-registered follow-up will test a fixed-scale chart encoding, five seeds per model, layer-wise learning-rate decay for large encoders, QLoRA fine-tuning of FinGPT and minute-stamped news, on a forward test period that starts in December 2026 and on a wider universe that includes delisted companies.
+A pre-registered follow-up will test a fixed-scale chart encoding, five seeds per model, layer-wise learning-rate decay for large encoders, QLoRA fine-tuning \cite{dettmers2023} of FinGPT and minute-stamped news, on a forward test period that starts in December 2026 and on a wider universe that includes delisted companies.
 
 \section*{Author Contributions and Learning}
 
@@ -376,7 +378,7 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{jkx2023} J. Jiang, B. Kelly, and D. Xiu, ``(Re-)Imag(in)ing price trends,'' \emph{The Journal of Finance}, vol. 78, no. 6, pp. 3193--3249, 2023.
 
-\bibitem{sezer2019} O. B. Sezer and A. M. Ozbayoglu, ``Financial trading model with stock bar chart image time series with deep convolutional neural networks,'' \emph{Intelligent Automation \& Soft Computing}, vol. 26, no. 2, pp. 323--334, 2019.
+\bibitem{murray2024} S. Murray, Y. Xia, and H. Xiao, ``Charting by machines,'' \emph{Journal of Financial Economics}, vol. 153, Art. no. 103791, 2024.
 
 \bibitem{tetlock2007} P. C. Tetlock, ``Giving content to investor sentiment: The role of media in the stock market,'' \emph{The Journal of Finance}, vol. 62, no. 3, pp. 1139--1168, 2007.
 
@@ -392,25 +394,17 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{sarkar2024} S. K. Sarkar and K. Vafa, ``Lookahead bias in pretrained language models,'' SSRN Working Paper 4754678, 2024.
 
+\bibitem{gu2020} S. Gu, B. Kelly, and D. Xiu, ``Empirical asset pricing via machine learning,'' \emph{The Review of Financial Studies}, vol. 33, no. 5, pp. 2223--2273, 2020.
+
+\bibitem{kelly2024} B. Kelly, S. Malamud, and K. Zhou, ``The virtue of complexity in return prediction,'' \emph{The Journal of Finance}, vol. 79, no. 1, pp. 459--503, 2024.
+
+\bibitem{hou2020} K. Hou, C. Xue, and L. Zhang, ``Replicating anomalies,'' \emph{The Review of Financial Studies}, vol. 33, no. 5, pp. 2019--2133, 2020.
+
+\bibitem{chen2020} J.-H. Chen and Y.-C. Tsai, ``Encoding candlesticks as images for pattern classification using convolutional neural networks,'' \emph{Financial Innovation}, vol. 6, Art. no. 26, 2020.
+
+\bibitem{byun2026} J.-H. Byun, Y. Na, and J. W. Song, ``From vision to value: Stock chart image-driven factors and their pricing power,'' \emph{Finance Research Letters}, Art. no. 109585, 2026, doi: 10.1016/j.frl.2026.109585.
+
 \bibitem{ho2021} T.-T. Ho and Y. Huang, ``Stock price movement prediction using sentiment analysis and candlestick chart representation,'' \emph{Sensors}, vol. 21, no. 23, p. 7957, 2021.
-
-\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 770--778.
-
-\bibitem{tan2019} M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. ICML}, PMLR 97, 2019, pp. 6105--6114.
-
-\bibitem{liu2022convnext} Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, and S. Xie, ``A ConvNet for the 2020s,'' in \emph{Proc. IEEE CVPR}, 2022, pp. 11976--11986.
-
-\bibitem{dosovitskiy2021} A. Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \emph{Proc. ICLR}, 2021.
-
-\bibitem{liu2021swin} Z. Liu \emph{et al.}, ``Swin Transformer: Hierarchical vision transformer using shifted windows,'' in \emph{Proc. IEEE ICCV}, 2021, pp. 10012--10022.
-
-\bibitem{redmon2016} J. Redmon, S. Divvala, R. Girshick, and A. Farhadi, ``You only look once: Unified, real-time object detection,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 779--788.
-
-\bibitem{jocher2023} G. Jocher, A. Chaurasia, and J. Qiu, ``Ultralytics YOLOv8,'' software, 2023. [Online]. Available: \url{https://github.com/ultralytics/ultralytics}
-
-\bibitem{hendrycks2019} D. Hendrycks and T. Dietterich, ``Benchmarking neural network robustness to common corruptions and perturbations,'' in \emph{Proc. ICLR}, 2019.
-
-\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. ICML}, PMLR 70, 2017, pp. 1321--1330.
 
 \bibitem{loughran2016} T. Loughran and B. McDonald, ``Textual analysis in accounting and finance: A survey,'' \emph{Journal of Accounting Research}, vol. 54, no. 4, pp. 1187--1230, 2016.
 
@@ -420,29 +414,15 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{kkx2019} Z. T. Ke, B. T. Kelly, and D. Xiu, ``Predicting returns with text data,'' NBER Working Paper 26186, 2019.
 
-\bibitem{vaswani2017} A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Advances in Neural Information Processing Systems}, vol. 30, 2017, pp. 5998--6008.
+\bibitem{bybee2024} L. Bybee, B. Kelly, A. Manela, and D. Xiu, ``Business news and business cycles,'' \emph{The Journal of Finance}, vol. 79, no. 5, pp. 3105--3147, 2024.
 
-\bibitem{devlin2019} J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \emph{Proc. NAACL-HLT}, 2019, pp. 4171--4186.
+\bibitem{kirtac2024} K. Kirtac and G. Germano, ``Sentiment trading with large language models,'' \emph{Finance Research Letters}, vol. 62, Art. no. 105227, 2024.
 
-\bibitem{loukas2022} L. Loukas \emph{et al.}, ``FiNER: Financial numeric entity recognition for XBRL tagging,'' in \emph{Proc. ACL}, 2022, pp. 4419--4431.
-
-\bibitem{liu2019roberta} Y. Liu \emph{et al.}, ``RoBERTa: A robustly optimized BERT pretraining approach,'' arXiv:1907.11692, 2019.
-
-\bibitem{he2023deberta} P. He, J. Gao, and W. Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing,'' in \emph{Proc. ICLR}, 2023.
-
-\bibitem{beltagy2020} I. Beltagy, M. E. Peters, and A. Cohan, ``Longformer: The long-document transformer,'' arXiv:2004.05150, 2020.
-
-\bibitem{touvron2023} H. Touvron \emph{et al.}, ``Llama 2: Open foundation and fine-tuned chat models,'' arXiv:2307.09288, 2023.
-
-\bibitem{hu2022lora} E. J. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
-
-\bibitem{dettmers2023} T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \emph{Advances in Neural Information Processing Systems}, vol. 36, 2023.
-
-\bibitem{yang2023fingpt} H. Yang, X.-Y. Liu, and C. D. Wang, ``FinGPT: Open-source financial large language models,'' arXiv:2306.06031, 2023.
-
-\bibitem{lewis2020rag} P. Lewis \emph{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{Advances in Neural Information Processing Systems}, vol. 33, 2020, pp. 9459--9474.
+\bibitem{he2025chrono} S. He, L. Lv, A. Manela, and J. Wu, ``Chronologically consistent large language models,'' arXiv:2502.21206, 2025.
 
 \bibitem{baltrusaitis2019} T. Baltrušaitis, C. Ahuja, and L.-P. Morency, ``Multimodal machine learning: A survey and taxonomy,'' \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, vol. 41, no. 2, pp. 423--443, 2019.
+
+\bibitem{zhang2024} Q. Zhang, Y. Zhang, F. Bao, Y. Liu, C. Zhang, and P. Liu, ``Incorporating stock prices and text for stock movement prediction based on information fusion,'' \emph{Engineering Applications of Artificial Intelligence}, vol. 127, Art. no. 107377, 2024.
 
 \bibitem{geirhos2020} R. Geirhos \emph{et al.}, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol. 2, no. 11, pp. 665--673, 2020.
 
@@ -458,7 +438,43 @@ Code, notebook, result tables and dashboard: \url{https://github.com/harshatangi
 
 \bibitem{corsi2009} F. Corsi, ``A simple approximate long-memory model of realized volatility,'' \emph{Journal of Financial Econometrics}, vol. 7, no. 2, pp. 174--196, 2009.
 
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 770--778.
+
+\bibitem{tan2019} M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. ICML}, PMLR 97, 2019, pp. 6105--6114.
+
+\bibitem{liu2022convnext} Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, and S. Xie, ``A ConvNet for the 2020s,'' in \emph{Proc. IEEE CVPR}, 2022, pp. 11976--11986.
+
+\bibitem{dosovitskiy2021} A. Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \emph{Proc. ICLR}, 2021.
+
+\bibitem{liu2021swin} Z. Liu \emph{et al.}, ``Swin Transformer: Hierarchical vision transformer using shifted windows,'' in \emph{Proc. IEEE ICCV}, 2021, pp. 10012--10022.
+
+\bibitem{redmon2016} J. Redmon, S. Divvala, R. Girshick, and A. Farhadi, ``You only look once: Unified, real-time object detection,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 779--788.
+
+\bibitem{jocher2023} G. Jocher, A. Chaurasia, and J. Qiu, ``Ultralytics YOLOv8,'' software, 2023. [Online]. Available: \url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{devlin2019} J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \emph{Proc. NAACL-HLT}, 2019, pp. 4171--4186.
+
+\bibitem{loukas2022} L. Loukas \emph{et al.}, ``FiNER: Financial numeric entity recognition for XBRL tagging,'' in \emph{Proc. ACL}, 2022, pp. 4419--4431.
+
+\bibitem{liu2019roberta} Y. Liu \emph{et al.}, ``RoBERTa: A robustly optimized BERT pretraining approach,'' arXiv:1907.11692, 2019.
+
+\bibitem{he2023deberta} P. He, J. Gao, and W. Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing,'' in \emph{Proc. ICLR}, 2023.
+
+\bibitem{beltagy2020} I. Beltagy, M. E. Peters, and A. Cohan, ``Longformer: The long-document transformer,'' arXiv:2004.05150, 2020.
+
+\bibitem{yang2023fingpt} H. Yang, X.-Y. Liu, and C. D. Wang, ``FinGPT: Open-source financial large language models,'' arXiv:2306.06031, 2023.
+
+\bibitem{hu2022lora} E. J. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
+
+\bibitem{touvron2023} H. Touvron \emph{et al.}, ``Llama 2: Open foundation and fine-tuned chat models,'' arXiv:2307.09288, 2023.
+
+\bibitem{lewis2020rag} P. Lewis \emph{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{Advances in Neural Information Processing Systems}, vol. 33, 2020, pp. 9459--9474.
+
+\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. ICML}, PMLR 70, 2017, pp. 1321--1330.
+
 \bibitem{sundararajan2017} M. Sundararajan, A. Taly, and Q. Yan, ``Axiomatic attribution for deep networks,'' in \emph{Proc. ICML}, PMLR 70, 2017, pp. 3319--3328.
+
+\bibitem{dettmers2023} T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \emph{Advances in Neural Information Processing Systems}, vol. 36, 2023.
 
 \end{thebibliography}
 
